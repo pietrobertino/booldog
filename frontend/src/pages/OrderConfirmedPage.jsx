@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import axios from "axios";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import baseUrl from "../url";
 
 export default function OrderConfirmedPage() {
   const { id } = useParams();
@@ -9,7 +10,7 @@ export default function OrderConfirmedPage() {
 
   useEffect(() => {
     axios
-      .get(`https://booldog.onrender.com/orders/${id}`, {
+      .get(`${baseUrl.backend}/orders/${id}`, {
         params: { id: id },
       })
       .then(({ data }) => {

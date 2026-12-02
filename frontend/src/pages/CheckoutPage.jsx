@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { useGlobal } from "../context/CartContext";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import baseUrl from "../url";
 
 export default function CheckoutPage() {
   const [couponCode, setCouponCode] = useState("");
@@ -64,7 +65,7 @@ export default function CheckoutPage() {
 
     try {
       const { data } = await axios.post(
-        "https://booldog.onrender.com/orders",
+        `${baseUrl.backend}/orders`,
         orderToSend,
       );
       console.log(data);
@@ -102,7 +103,7 @@ export default function CheckoutPage() {
     setDiscount(0);
 
     try {
-      const { data } = await axios.post("http://localhost:3000/validate", {
+      const { data } = await axios.post(`${baseUrl.backend}/validate`, {
         code: couponCode.trim(),
         cart_total: subtotal,
       });

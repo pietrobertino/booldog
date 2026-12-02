@@ -1,4 +1,4 @@
-const connection = require("../data/db")
+const db = require("../data/db")
 
 const index = (req, res) => {
 
@@ -49,20 +49,20 @@ const index = (req, res) => {
     JOIN animal_types a ON a.id = p.animal_type_id`;
 
     if (search && search.trim() !== "") {
-        sql += ` WHERE p.name LIKE ?`;
+        sql += ` WHERE p.name ILIKE $1`;
         queryParams.push(`%${search}%`);
     }
 
     sql += ` ORDER BY ${orderQuery}`;
 
-    connection.query(sql, queryParams, (err, results) => {
+    db.query(sql, queryParams, (err, results) => {
 
         if (err) return res.status(500).json({
             error: true,
             message: "Database error"
         })
 
-        res.json(results)
+        res.json(results.rows)
     })
 
 }
@@ -117,23 +117,23 @@ const indexAnimalType = (req, res) => {
     FROM products p
     JOIN brands b ON b.id = p.brand_id
     JOIN animal_types a ON a.id = p.animal_type_id
-     WHERE a.slug IN (?, "cane-gatto")`;
+    WHERE a.slug IN ($1, 'cane-gatto')`;
 
     if (search && search.trim() !== "") {
-        sql += ` AND p.name LIKE ?`;
+        sql += ` AND p.name ILIKE $2`;
         queryParams.push(`%${search}%`);
     }
 
     sql += ` ORDER BY ${orderQuery}`;
 
-    connection.query(sql, queryParams, (err, results) => {
+    db.query(sql, queryParams, (err, results) => {
 
         if (err) return res.status(500).json({
             error: true,
             message: "Database error"
         })
 
-        res.json(results)
+        res.json(results.rows)
     })
 
 }
@@ -167,25 +167,22 @@ const show = (req, res) => {
     FROM products p
     JOIN brands b       ON b.id = p.brand_id
     JOIN animal_types a ON a.id = p.animal_type_id
-    WHERE p.slug = ?
+    WHERE p.slug = $1
     LIMIT 1`
         ;
 
-
-    connection.query(productSql, [slug], (err, productResults) => {
+    db.query(productSql, [slug], (err, productResults) => {
 
         if (err) return res.status(500).json({
             error: true,
             message: "Database error err"
         })
 
-        if (productResults.length === 0) {
+        if (productResults.rows.length === 0) {
             return res.status(404).json({ error: "Prodotto non trovato" });
         }
 
-        const product = productResults[0];
-
-
+        const product = productResults.rows[0];
 
         // 3. Prodotti correlati
         const relatedSql =
@@ -202,13 +199,13 @@ const show = (req, res) => {
         FROM products p
         JOIN brands b ON b.id = p.brand_id
         JOIN animal_types a ON a.id = p.animal_type_id
-        WHERE p.id != ?
-          AND (p.brand_id = ? OR p.category = ?)
-        ORDER BY RAND()
+        WHERE p.id != $1
+          AND (p.brand_id = $2 OR p.category = $3)
+        ORDER BY RANDOM()
         LIMIT 4`
             ;
 
-        connection.query(relatedSql, [product.id, product.brand_id, product.category], (err, relatedResults) => {
+        db.query(relatedSql, [product.id, product.brand_id, product.category], (err, relatedResults) => {
 
             if (err) return res.status(500).json({
                 error: true,
@@ -218,12 +215,10 @@ const show = (req, res) => {
             // 4. Compongo la risposta finale
             res.json({
                 ...product,
-                related: relatedResults,
+                related: relatedResults.rows,
             });
-        }
-        );
+        });
     });
-    ;
 }
 
 module.exports = { index, show, indexAnimalType }

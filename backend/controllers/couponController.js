@@ -1,4 +1,4 @@
-const connection = require("../data/db")
+const db = require("../data/db")
 
 const validate = (req, res) => {
 
@@ -8,20 +8,20 @@ const validate = (req, res) => {
         return res.status(400).json({ error: "Dati mancanti" })
     }
 
-    const sql = "SELECT * FROM coupons WHERE code = ?"
+    const sql = "SELECT * FROM coupons WHERE code = $1"
 
-    connection.query(sql, [code], (err, results) => {
+    db.query(sql, [code], (err, results) => {
 
         if (err) return res.status(500).json({
             error: true,
             message: "Database error"
         })
 
-        if (results.length === 0) {
+        if (results.rows.length === 0) {
             return res.status(404).json({ valid: false, message: "Coupon non trovato" })
         }
 
-        const coupon = results[0]
+        const coupon = results.rows[0]
         const now = new Date().getTime()
         const validFrom = new Date(coupon.valid_from).getTime()
         const validTo = new Date(coupon.valid_to).getTime()

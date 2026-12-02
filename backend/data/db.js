@@ -1,19 +1,24 @@
-const mysql = require("mysql2")
+const { Pool } = require('pg');
+require('dotenv').config();
 
+const db = new Pool({
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    port: process.env.DB_PORT || 5432,
+    ssl: {
+        rejectUnauthorized: false // Necessario per le connessioni esterne a Supabase
+    }
+});
 
-const credentials = {
-    "host": process.env.DB_HOST,
-    "user": process.env.DB_USER,
-    "password": process.env.DB_PASS,
-    "database": process.env.DB_NAME,
-    "port": process.env.DB_PORT
-}
+db.connect((err, client, release) => {
+    if (err) {
+        console.error('Errore critico di connessione a Supabase (PostgreSQL):', err.message);
+        return;
+    }
+    console.log('Connessione a Supabase (PostgreSQL) riuscita');
+    release();
+});
 
-const connection = mysql.createConnection(credentials);
-
-connection.connect((err) => {
-    if (err) throw err
-    console.log("Connesso al Database")
-})
-
-module.exports = connection
+module.exports = db;

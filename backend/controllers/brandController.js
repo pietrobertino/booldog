@@ -1,10 +1,10 @@
-const connection = require("../data/db");
+const db = require("../data/db");
 
-// index - restituisce la lista di tutti i brand ordinati per nome
+// index - returns the list of all brands ordered by name
 const index = (req, res) => {
   const sql = `SELECT id, name, slug, logo_url FROM brands ORDER BY name`;
 
-  connection.query(sql, (err, results) => {
+  db.query(sql, (err, results) => {
     if (err) {
       return res.status(500).json({
         error: true,
@@ -12,8 +12,8 @@ const index = (req, res) => {
       });
     }
 
-    res.json(results);
+    res.json(results.rows);
   });
 };
 
-module.exports = { index };
+module.exports = { index }; 

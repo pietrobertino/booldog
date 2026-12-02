@@ -7,6 +7,7 @@ import ProductCardList from '../components/ProductCardList';
 import OrderSelect from '../components/OrderSelect';
 import GridListButton from '../components/GridListButton';
 import Loader from '../components/Loader';
+import baseUrl from '../url';
 
 export default function SearchPage() {
 
@@ -21,8 +22,8 @@ export default function SearchPage() {
     const [listView, setListView] = useState(false);
 
     const url = animalSlug
-        ? `https://booldog.onrender.com/products/animal/${endpoint}`
-        : `https://booldog.onrender.com/products`;
+        ? `${baseUrl.backend}/products/animal/${endpoint}`
+        : `${baseUrl.backend}/products`;
 
     useEffect(() => {
         setProducts([]);

@@ -1,5 +1,6 @@
 import { useGlobal } from "../context/CartContext";
 import { Link } from "react-router-dom";
+import baseUrl from "../url";
 
 export default function CartProductsList() {
   const { cart, setCart, total, updateQuantity, removeFromCart } = useGlobal();
@@ -47,7 +48,7 @@ export default function CartProductsList() {
                     className="text-decoration-none text-reset aspect-ratio-1x1 d-flex align-items-center justify-content-center"
                   >
                     <img
-                      src={`https://booldog.onrender.com/images/products/${item.img_url}`}
+                      src={`${baseUrl.backend}/images/products/${item.img_url}`}
                       alt={item.name}
                       className="w-100 h-100 object-fit-contain"
                     />

@@ -5,6 +5,7 @@ import { useGlobal } from "../context/CartContext";
 import ProductCard from "../components/ProductCard";
 import SideCart from "../components/SideCart";
 import WishListButton from "../components/WishListButton";
+import baseUrl from "../url";
 
 export default function ProductPage() {
   const {
@@ -27,7 +28,7 @@ export default function ProductPage() {
   useEffect(() => {
     setProductQuantity(1);
     axios
-      .get(`https://booldog.onrender.com/products/${slug}`)
+      .get(`${baseUrl.backend}/products/${slug}`)
       .then((res) => setDataProduct(res.data));
   }, [slug]);
 
@@ -57,7 +58,7 @@ export default function ProductPage() {
                     <WishListButton product={dataProduct} slug={slug} />
                     <img
                       className="w-100 h-100 object-fit-contain"
-                      src={`https://booldog.onrender.com/images/products/${dataProduct.img_url}`}
+                      src={`${baseUrl.backend}/images/products/${dataProduct.img_url}`}
                       alt={dataProduct.name}
                     />
                   </div>

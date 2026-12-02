@@ -3,10 +3,11 @@ import { useGlobal } from "../context/CartContext";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
+import baseUrl from "../url";
 
 
 
-const API_URL = "https://booldog.onrender.com";
+const API_URL = baseUrl.backend;
 
 function HomePage() {
 

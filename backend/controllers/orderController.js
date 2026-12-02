@@ -1,4 +1,4 @@
-const connection = require("../data/db");
+const db = require("../data/db");
 const { validationResult } = require("express-validator");
 const {
   sendOrderConfirmation,
@@ -9,30 +9,30 @@ const {
 const show = (req, res) => {
   const { id } = req.params;
 
-  const orderSql = `SELECT * FROM orders WHERE id = ?`;
+  const orderSql = `SELECT * FROM orders WHERE id = $1`;
 
-  connection.query(orderSql, [id], (err, orderResults) => {
+  db.query(orderSql, [id], (err, orderResults) => {
     if (err)
       return res.status(500).json({
         error: true,
         message: "Database error",
       });
 
-    if (orderResults.length === 0) {
+    if (orderResults.rows.length === 0) {
       return res.status(404).json({ error: "Ordine non trovato" });
     }
 
-    const order = orderResults[0];
+    const order = orderResults.rows[0];
 
     // prendo i prodotti collegati all'ordine
     const itemsSql = `
             SELECT p.id, p.name, p.slug, p.price, p.img_url, op.quantity
             FROM order_product op
             JOIN products p ON p.id = op.product_id
-            WHERE op.order_id = ?
+            WHERE op.order_id = $1
         `;
 
-    connection.query(itemsSql, [id], (err, itemsResults) => {
+    db.query(itemsSql, [id], (err, itemsResults) => {
       if (err)
         return res.status(500).json({
           error: true,
@@ -41,7 +41,7 @@ const show = (req, res) => {
 
       res.json({
         ...order,
-        items: itemsResults,
+        items: itemsResults.rows,
       });
     });
   });
@@ -71,16 +71,16 @@ const store = (req, res) => {
 
   // prendo i prodotti dal db
   const productIds = products.map((p) => p.id);
-  const productSql = `SELECT id, name, price, stock FROM products WHERE id IN (?)`;
+  const productSql = `SELECT id, name, price, stock FROM products WHERE id = ANY($1)`;
 
-  connection.query(productSql, [productIds], (err, productResults) => {
+  db.query(productSql, [productIds], (err, productResults) => {
     if (err)
       return res.status(500).json({
         error: true,
         message: "Database error",
       });
 
-    if (productResults.length === 0) {
+    if (productResults.rows.length === 0) {
       return res.status(404).json({ error: "Prodotti non trovati" });
     }
 
@@ -88,7 +88,7 @@ const store = (req, res) => {
     let total = 0;
     for (let i = 0; i < products.length; i++) {
       const cartItem = products[i];
-      const dbProduct = productResults.find((p) => p.id === cartItem.id);
+      const dbProduct = productResults.rows.find((p) => p.id === cartItem.id);
 
       if (!dbProduct) {
         return res.status(404).json({ error: "Prodotto non trovato" });
@@ -106,20 +106,20 @@ const store = (req, res) => {
 
     // se c'e' un coupon lo controllo e applico lo sconto
     if (coupon_code) {
-      const couponSql = `SELECT * FROM coupons WHERE code = ?`;
+      const couponSql = `SELECT * FROM coupons WHERE code = $1`;
 
-      connection.query(couponSql, [coupon_code], (err, couponResults) => {
+      db.query(couponSql, [coupon_code], (err, couponResults) => {
         if (err)
           return res.status(500).json({
             error: true,
             message: "Database error",
           });
 
-        if (couponResults.length === 0) {
+        if (couponResults.rows.length === 0) {
           return res.status(404).json({ error: "Coupon non trovato" });
         }
 
-        const coupon = couponResults[0];
+        const coupon = couponResults.rows[0];
         const now = new Date().getTime();
         const validFrom = new Date(coupon.valid_from).getTime();
         const validTo = new Date(coupon.valid_to).getTime();
@@ -153,7 +153,7 @@ const store = (req, res) => {
       const insertOrderSql = `
                 INSERT INTO orders
                 (coupon_id, order_code, user_full_name, email, phone_number, address, zipcode, city, country, total)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
             `;
 
       const orderValues = [
@@ -169,20 +169,20 @@ const store = (req, res) => {
         finalTotal,
       ];
 
-      connection.query(insertOrderSql, orderValues, (err, results) => {
+      db.query(insertOrderSql, orderValues, (err, results) => {
         if (err)
           return res.status(500).json({
             error: true,
             message: "Database error",
           });
 
-        const order_id = results.insertId;
+        const order_id = results.rows[0].id; // Assuming results.rows[0].id for ordering ID
 
         // inserisco i prodotti dell'ordine in order_product
-        const itemsValues = products.map((p) => [order_id, p.id, p.quantity]);
-        const itemsSql = `INSERT INTO order_product (order_id, product_id, quantity) VALUES ?`;
+        const itemsValues = products.map((p) => `(${order_id}, ${p.id}, ${p.quantity})`).join(',');
+        const itemsSql = `INSERT INTO order_product (order_id, product_id, quantity) VALUES ${itemsValues}`;
 
-        connection.query(itemsSql, [itemsValues], async (err) => {
+        db.query(itemsSql, [], async (err) => {
           if (err)
             return res.status(500).json({
               error: true,
@@ -190,16 +190,16 @@ const store = (req, res) => {
             });
 
           // aggiorno lo stock di ogni prodotto
-          const updateStockSql = `UPDATE products SET stock = stock - ? WHERE id = ?`;
+          const updateStockSql = `UPDATE products SET stock = stock - $1 WHERE id = $2`;
           products.forEach((p) => {
-            connection.query(updateStockSql, [p.quantity, p.id], (err) => {
+            db.query(updateStockSql, [p.quantity, p.id], (err) => {
               if (err) console.error("Errore aggiornamento stock:", err);
             });
           });
 
           // preparo la lista prodotti da mettere nella mail
           const itemsList = products.map((p) => {
-            const dbProduct = productResults.find((dp) => dp.id === p.id);
+            const dbProduct = productResults.rows.find((dp) => dp.id === p.id);
             return { name: dbProduct.name, quantity: p.quantity };
           });
 
