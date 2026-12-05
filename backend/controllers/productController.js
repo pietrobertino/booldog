@@ -56,15 +56,20 @@ const index = (req, res) => {
     sql += ` ORDER BY ${orderQuery}`;
 
     db.query(sql, queryParams, (err, results) => {
+        if (err) {
+            console.error("PG ERROR:", {
+                message: err.message,
+                code: err.code,
+                detail: err.detail
+            });
+            return res.status(500).json({
+                error: true,
+                message: "Database error"
+            });
+        }
 
-        if (err) return res.status(500).json({
-            error: true,
-            message: "Database error"
-        })
-
-        res.json(results.rows)
-    })
-
+        res.json(results.rows);
+    });
 }
 
 const indexAnimalType = (req, res) => {
@@ -127,14 +132,20 @@ const indexAnimalType = (req, res) => {
     sql += ` ORDER BY ${orderQuery}`;
 
     db.query(sql, queryParams, (err, results) => {
+        if (err) {
+            console.error("PG ERROR:", {
+                message: err.message,
+                code: err.code,
+                detail: err.detail
+            });
+            return res.status(500).json({
+                error: true,
+                message: "Database error"
+            });
+        }
 
-        if (err) return res.status(500).json({
-            error: true,
-            message: "Database error"
-        })
-
-        res.json(results.rows)
-    })
+        res.json(results.rows);
+    });
 
 }
 
@@ -173,10 +184,18 @@ const show = (req, res) => {
 
     db.query(productSql, [slug], (err, productResults) => {
 
-        if (err) return res.status(500).json({
-            error: true,
-            message: "Database error err"
-        })
+        if (err) {
+            console.error("PG ERROR:", {
+                message: err.message,
+                code: err.code,
+                detail: err.detail
+            });
+            return res.status(500).json({
+                error: true,
+                message: "Database error"
+            });
+        }
+
 
         if (productResults.rows.length === 0) {
             return res.status(404).json({ error: "Prodotto non trovato" });
@@ -207,10 +226,19 @@ const show = (req, res) => {
 
         db.query(relatedSql, [product.id, product.brand_id, product.category], (err, relatedResults) => {
 
-            if (err) return res.status(500).json({
-                error: true,
-                message: "Database error"
-            })
+
+            if (err) {
+                console.error("PG ERROR:", {
+                    message: err.message,
+                    code: err.code,
+                    detail: err.detail
+                });
+                return res.status(500).json({
+                    error: true,
+                    message: "Database error"
+                });
+            }
+
 
             // 4. Compongo la risposta finale
             res.json({
